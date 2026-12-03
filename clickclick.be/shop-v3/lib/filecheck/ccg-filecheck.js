@@ -9,6 +9,7 @@
        getFile: () => File,                       // the file the customer uploaded in the shop
        getOrder: () => ({ w: 148, h: 210, paper: 'coated' | 'uncoated', bleed: 3 }),   // finished size in mm, paper type
        onReplace: () => {},                       // customer wants to send another file: open the shop's upload
+       onContinue: (result) => {},                // optional: shows "Continuer dans le shop" when all is good or after a choice; close the panel here
        onDecision: (result) => {},                // customer confirmed a choice; result.decision, result.todo …
      });
      fc.run();  fc.reset();  fc.setLang('nl');  fc.result
@@ -75,7 +76,8 @@
       agree: 'J’ai regardé l’aperçu et je confirme ce choix. Je reste responsable de mon fichier et du résultat imprimé.',
       pvShown: 'Montré : {l}.', tSim: 'couleurs d’impression (indication)', sFmt: 'la taille', sBleed: 'le fond perdu', sRgb: 'les couleurs', sSpot: 'les tons directs',
       btnA: 'Vérifier', btnB: 'et corriger mon fichier', noFix: 'Nous ne pouvons pas corriger ce fichier ({l}). Envoyez un nouveau fichier.',
-      foStd: 'Polices standard non incorporées : {l}. Nous pouvons les imprimer ; l’aspect peut légèrement différer.', offS: 'pas possible pour ce fichier : {l}', refuse: 'Nous ne pouvons pas imprimer ce fichier ({l}). Envoyez un nouveau fichier.',
+      foStd: 'Polices standard non incorporées : {l}. Nous ne pouvons pas corriger cela : le texte est imprimé tel quel et son aspect peut légèrement différer.', offS: 'pas possible pour ce fichier : {l}', refuse: 'Nous ne pouvons pas imprimer ce fichier ({l}). Envoyez un nouveau fichier.',
+      wFonts: 'Polices : nous ne pouvons pas les corriger. Le texte est imprimé tel quel.', cont: 'Continuer dans le shop',
     },
     en: {
       btn: 'Check and correct my file', again: 'Check again', busy: 'Checking…',
@@ -130,7 +132,8 @@
       agree: 'I have looked at the preview and I confirm this choice. I remain responsible for my file and for the printed result.',
       pvShown: 'Shown: {l}.', tSim: 'print colours (indication)', sFmt: 'the size', sBleed: 'the bleed', sRgb: 'the colours', sSpot: 'the spot colours',
       btnA: 'Check', btnB: 'and correct my file', noFix: 'We cannot correct this file ({l}). Please send a new file.',
-      foStd: 'Standard fonts, not embedded: {l}. We can print them; the look can differ slightly.', offS: 'not possible for this file: {l}', refuse: 'We cannot print this file ({l}). Please send a new file.',
+      foStd: 'Standard fonts, not embedded: {l}. We cannot correct this: the text is printed as it is and can look slightly different.', offS: 'not possible for this file: {l}', refuse: 'We cannot print this file ({l}). Please send a new file.',
+      wFonts: 'Fonts: we cannot correct them. The text is printed as it is.', cont: 'Continue in the shop',
     },
     nl: {
       btn: 'Mijn bestand controleren en verbeteren', again: 'Opnieuw controleren', busy: 'Bezig met controleren…',
@@ -185,7 +188,8 @@
       agree: 'Ik heb het voorbeeld bekeken en bevestig deze keuze. Ik blijf verantwoordelijk voor mijn bestand en voor het gedrukte resultaat.',
       pvShown: 'Getoond: {l}.', tSim: 'drukkleuren (indicatie)', sFmt: 'de grootte', sBleed: 'de afloop', sRgb: 'de kleuren', sSpot: 'de steunkleuren',
       btnA: 'Controleren', btnB: 'en mijn bestand verbeteren', noFix: 'Wij kunnen dit bestand niet verbeteren ({l}). Stuur een nieuw bestand.',
-      foStd: 'Standaardlettertypes, niet ingesloten: {l}. Wij kunnen ze drukken; het uitzicht kan licht afwijken.', offS: 'niet mogelijk voor dit bestand: {l}', refuse: 'Wij kunnen dit bestand niet drukken ({l}). Stuur een nieuw bestand.',
+      foStd: 'Standaardlettertypes, niet ingesloten: {l}. Dit kunnen wij niet verbeteren: de tekst wordt gedrukt zoals hij is en kan er licht anders uitzien.', offS: 'niet mogelijk voor dit bestand: {l}', refuse: 'Wij kunnen dit bestand niet drukken ({l}). Stuur een nieuw bestand.',
+      wFonts: 'Lettertypes: die kunnen wij niet verbeteren. De tekst wordt gedrukt zoals hij is.', cont: 'Verdergaan in de shop',
     },
   };
   const tx = (lang, k, v) => { let s = (S[lang] || S.fr)[k]; if (s === undefined) s = S.fr[k] || k; return v ? s.replace(/\{(\w+)\}/g, (m, x) => (v[x] !== undefined ? v[x] : m)) : s; };
@@ -403,7 +407,7 @@
     // the 14 standard PDF fonts (Helvetica, Times, Courier, Symbol, ZapfDingbats) can be printed without being embedded (Kris, 3 Dec 2026)
     const STD = /^(?:[A-Z]{6}\+)?(?:(?:Helvetica|Courier)(?:-(?:Bold|Oblique|BoldOblique))?|Times-(?:Roman|Bold|Italic|BoldItalic)|Symbol|ZapfDingbats)$/;
     const notEmb = [...new Set(A.scan.fonts.filter((f) => !f.emb).map((f) => f.name))], bad = notEmb.filter((x) => !STD.test(x)), std = notEmb.filter((x) => STD.test(x));
-    if (std.length && !bad.length) { add('fonts', 'info', ['foStd', { l: std.slice(0, 4).join(', ') + (std.length > 4 ? '…' : '') }]); todo.push({ code: 'fonts_std', text: 'Standard fonts not embedded: ' + std.join(', ') }); }
+    if (std.length && !bad.length) { add('fonts', 'info', ['foStd', { l: std.slice(0, 4).join(', ') + (std.length > 4 ? '…' : '') }], null, { stdFonts: true }); todo.push({ code: 'fonts_std', text: 'Standard fonts not embedded: ' + std.join(', ') }); }
     else if (bad.length) { add('fonts', 'bad', ['foBad', { n: bad.length, l: bad.slice(0, 4).join(', ') + (bad.length > 4 ? '…' : '') }], ['foFix']); todo.push({ code: 'fonts', text: 'Fonts not embedded: ' + bad.join(', ') }); }
     else add('fonts', 'ok', [A.scan.fonts.length ? 'foOk' : 'foNone']);
     // images
@@ -476,7 +480,7 @@
     if (simPaper) simulatePrint(cx, W, H, simPaper);
     // the bleed outside the cut line is shown in its real colours (no veil over it); the dashed line alone marks the cut
     cx.lineWidth = Math.max(2, Math.max(W, H) / 330);
-    cx.setLineDash([]); cx.strokeStyle = '#fffdf8'; cx.strokeRect(B + .5, B + .5, tw - 1, th - 1);          // white under the dashes: the line stays visible on any artwork
+    // blue dashes only, no white line under them (Kris, 3 Dec 2026)
     cx.setLineDash([cx.lineWidth * 5, cx.lineWidth * 4]); cx.strokeStyle = '#4200ff'; cx.strokeRect(B + .5, B + .5, tw - 1, th - 1);
   }
 
@@ -587,7 +591,7 @@
 .ccgfc .fc-opt small{color:var(--fc-soft)}
 .ccgfc .fc-opt.main{background:var(--fc-blue);color:var(--fc-on)}
 .ccgfc .fc-opt.main small{color:var(--fc-on);opacity:.85}
-.ccgfc .fc-warn{padding:12px 14px;border-radius:12px;background:var(--fc-tint);margin-bottom:10px}
+.ccgfc .fc-warn{padding:12px 14px;border-radius:12px;background:var(--ccgfc-card,#fff);border:2px solid var(--fc-blue);color:var(--fc-ink);margin-bottom:12px}
 .ccgfc .fc-warn p{margin:0 0 6px}
 .ccgfc .fc-warn p:last-child{margin:0}
 .ccgfc .fc-intro{margin:0;padding:10px 16px;border-bottom:1px solid var(--fc-rule);color:var(--fc-ink);font-weight:700}
@@ -598,7 +602,9 @@
 .ccgfc .fc-list .fc-how{color:var(--fc-soft)}
 .ccgfc .fc-chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-weight:600;cursor:pointer}
 .ccgfc .fc-chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--fc-blue)}
-.ccgfc .fc-opt[disabled]{opacity:.45;cursor:default}
+.ccgfc .fc-opt[disabled]{cursor:default}
+.ccgfc .fc-opt.main[disabled]{background:rgba(120,120,120,.18);border-color:transparent;color:var(--fc-soft)}
+.ccgfc .fc-cont{margin-top:10px}
 .ccgfc .fc-opt.off,.ccgfc .fc-opt.off[disabled]{opacity:1;border:1.5px dashed var(--ccgfc-red,#e5352b);background:rgba(120,120,120,.12);color:var(--fc-soft);cursor:not-allowed}
 .ccgfc .fc-opt.off b{text-decoration:line-through;font-weight:600}
 .ccgfc .fc-opt.off small{color:var(--ccgfc-red,#e5352b);font-weight:600}
@@ -653,6 +659,7 @@
         // correction is only offered when nothing in the file is beyond our reach (wrong size that cannot be scaled, fonts, images far too small)
         const blockers = R.items.filter((x) => x.level === 'bad'), canCorrect = fixable.length > 0 && !blockers.length; st.canCorrect = canCorrect;
         const refused = R.items.filter((x) => x.refuse), names2 = (a) => [...new Set(a.map((x) => T(names[x.id])))].join(', '); st.refused = refused.length > 0;
+        const contBtn = opts.onContinue ? `<div class="fc-opts fc-cont"><button type="button" class="fc-opt main" data-a="cont"><b>${esc(T('cont'))}</b></button></div>` : '';
         // one decision for the whole file; the options say in words what happens
         if (st.step === 'ask') ask = `<h3>${esc(T('ask'))}</h3>${blockers.length ? `<p class="fc-nofix">${esc(T(refused.length ? 'refuse' : 'noFix', { l: names2(refused.length ? refused : blockers) }))}</p>` : ''}<div class="fc-opts">
 <button type="button" class="fc-opt main" data-a="new"><b>${esc(T('aNew'))}</b><small>${esc(T('aNewS'))}</small></button>
@@ -664,6 +671,7 @@ ${refused.length ? `<button type="button" class="fc-opt off" disabled><b>${esc(T
         else if (st.step === 'confirm') ask = `<div class="fc-warn"><p><b>${esc(T(st.choice === 'fix' ? 'wFix' : 'wAsIs'))}</b></p>`
           + (st.choice === 'fix' ? `<p>${esc(T('wWe'))} ${fixable.map((x) => esc(T(x.canFix))).join(', ')}.</p>` + (rest.length ? `<p>${esc(T('wCant'))} ${rest.map(lbl).join(', ')}.</p>` : '') + (R.inFile.length ? `<p>${esc(T('wNew'))}</p>` : '')
             : `<p>${esc(T('wConcern'))} ${[...new Set(R.items.filter((x) => x.level === 'fix' || x.level === 'bad').map(lbl))].join(', ')}.</p>`)
+          + (R.items.some((x) => x.stdFonts) ? `<p>${esc(T('wFonts'))}</p>` : '')
           + `<p>${esc(T('wScreen'))}</p></div><label class="fc-chk"><input type="checkbox" ${st.agree ? 'checked' : ''}><span>${esc(T('agree'))}</span></label>`
           + `<div class="fc-opts"><button type="button" class="fc-opt main" data-a="yes" ${st.agree ? '' : 'disabled'}><b>${esc(T('confirm'))}</b></button><button type="button" class="fc-opt" data-a="back"><b>${esc(T('back'))}</b></button></div>`;
         else if (st.step === 'saving') ask = `<div class="fc-warn"><p><b>${esc(T('saving'))}</b></p></div>`;
@@ -673,10 +681,10 @@ ${refused.length ? `<button type="button" class="fc-opt off" disabled><b>${esc(T
             + (byUs && st.fixed ? `<p>${esc(T('doneFile', { f: st.fixed.name }))}</p><p>${esc(T('doneIn'))} ${R.inFile.map((k) => esc(T(k))).join(', ')}.</p>` : '')
             + (byUs && st.fixErr ? `<p>${esc(T('failFix'))}</p>` : '')
             + (byUs && later.length ? `<p>${esc(T('doneLater'))} ${later.map((k) => esc(T(k))).join(', ')}.</p>` : '')
-            + `<p>${esc(T('doneNote'))} <button type="button" class="fc-link" data-a="new">${esc(T('replace'))}</button></p></div>`;
+            + `<p>${esc(T('doneNote'))} <button type="button" class="fc-link" data-a="new">${esc(T('replace'))}</button></p></div>${contBtn}`;
         }
         ask = `<div class="fc-ask">${ask}</div>`;
-      }
+      } else if (opts.onContinue) ask = `<div class="fc-ask"><div class="fc-opts"><button type="button" class="fc-opt main" data-a="cont"><b>${esc(T('cont'))}</b></button></div></div>`;
       root.innerHTML = `<div class="fc-box"><div class="fc-sum"><span class="fc-ic ${R.status}" aria-hidden="true">${ICON[R.status]}</span><div><b>${esc(title)}</b></div></div>
 <p class="fc-intro">${esc(T('intro'))}</p><div class="fc-grid"><ul class="fc-list">${li}</ul>${pv}</div>${ask}</div>`;
       const cv = root.querySelector('canvas'); if (cv && pg) drawPreview(cv, pg, st.A.need, st.withFix && pg.bleedMissing, st.withFix && R.sim ? o.paper : null);
@@ -687,6 +695,7 @@ ${refused.length ? `<button type="button" class="fc-opt off" disabled><b>${esc(T
       root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => act(b.dataset.a));
     }
     function act(a) {
+      if (a === 'cont') { if (opts.onContinue) opts.onContinue(result()); return; }
       if (a === 'new') { if (opts.onReplace) opts.onReplace(); return; }
       if ((a === 'fix' && !st.canCorrect) || (a === 'asis' && st.refused)) return;
       if (a === 'fix' || a === 'asis') { st.choice = a; st.step = 'confirm'; st.agree = false; }
