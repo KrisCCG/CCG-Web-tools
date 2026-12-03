@@ -11,3 +11,6 @@
 **/node_modules/
 tiegel.be/Backup/*.sql
 tiegel.be/site/tiegel.be/*.sql
+
+# VS Code SFTP settings can hold the server password: never in git
+**/.vscode/sftp.json
