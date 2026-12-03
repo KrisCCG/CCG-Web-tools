@@ -266,6 +266,11 @@
   .upload-check{background:var(--indigo);border:1px solid var(--indigo);color:#fff5ef;padding:4px 10px;border-radius:8px;font:inherit;font-size:12px;font-weight:400;cursor:pointer;flex-shrink:0}
   .upload-check:hover{background:var(--indigo-dark)}
   .upload-check[disabled]{opacity:.6;cursor:default}
+  .upload-check.split{padding:0;border:0;background:#15803d;display:inline-flex;overflow:hidden;border-radius:999px}
+  .upload-check.split span{padding:5px 8px;color:#fff}
+  .upload-check.split span:first-child{background:var(--indigo);padding:5px 11px;border-radius:999px}
+  .upload-check.split span:last-child{padding-right:12px}
+  .upload-check.split:hover{background:#15803d;filter:brightness(.92)}
   .upload-item{flex-wrap:wrap}
   .upload-item .chk{flex-basis:100%;font-size:12px;color:#065f46}
   .upload-item.corrected{background:var(--cream-2);border-color:var(--indigo);color:var(--ink)}
@@ -918,7 +923,7 @@
 <div id="ccs-footer"></div>
 
 <script type="module">
-  import { t, setLang, getLang, initLang, onLangChange } from './lib/i18n.js?v=20261203';
+  import { t, setLang, getLang, initLang, onLangChange } from './lib/i18n.js?v=20261203f';
 
   // Prices come from the server — the client never sees raw costs or the formula.
   // Shop v2: the backend is the api/ folder next to this page (e.g. /shop-v2/api/).
@@ -2091,7 +2096,7 @@
           `<li class="upload-item${f.correctedOf ? ' corrected' : ''}">` +
             `<span class="file">✓ ${escapeHtml(f.filename)}${f.correctedOf ? ' · ' + escapeHtml(t('check.corrected')) : ''}</span>` +
             `<span class="size">${fmtBytes(f.size)}</span>` +
-            (canCheck ? `<button type="button" class="upload-check" data-c="${i}"${fcBusy ? ' disabled' : ''}>${escapeHtml(t(res ? 'check.again' : 'check.btn'))}</button>` : '') +
+            (canCheck ? `<button type="button" class="upload-check${res ? '' : ' split'}" data-c="${i}"${fcBusy ? ' disabled' : ''}>${res ? escapeHtml(t('check.again')) : `<span>${escapeHtml(t('check.btnA'))}</span><span>${escapeHtml(t('check.btnB'))}</span>`}</button>` : '') +
             `<button type="button" class="upload-remove" data-i="${i}" aria-label="Remove ${escapeHtml(f.filename)}">${escapeHtml(t('upload.remove'))}</button>` +
             (res ? `<span class="chk">${escapeHtml(t('check.state.' + (res.decision || 'open')))}</span>` : '') +
           `</li>`
@@ -2245,7 +2250,7 @@
     window.__pdfWorkerSrc = 'lib/filecheck/pdf.worker.min.js';
     window.__ccgNoFontFace = true;         // the shop's security rules (font-src 'self') do not let pdf.js load the fonts inside a customer PDF as web fonts
     const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
-    return one('lib/filecheck/pdf-lib.min.js').then(() => one('lib/filecheck/pdf.min.js')).then(() => one('lib/filecheck/ccg-filecheck.js?v=20261203'));
+    return one('lib/filecheck/pdf-lib.min.js').then(() => one('lib/filecheck/pdf.min.js')).then(() => one('lib/filecheck/ccg-filecheck.js?v=20261203f'));
   }
   function closeCheck() {
     const box = document.getElementById('fileCheck');

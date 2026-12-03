@@ -18,28 +18,28 @@
   const MM = 72 / 25.4;
   const DEEP = 12;                 // pages that are rendered (bleed at the edges, image resolution, preview)
   const CCG_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';   // the shop can set window.__pdfWorkerSrc to its own copy
-  const OPT = { bleed: 3, ppiBad: 150, ppiWarn: 220, sizeTol: 1 };
+  const OPT = { bleed: 3, ppiBad: 100, ppiWarn: 220, sizeTol: 1 };
 
   /* ------------------------------------------------------------------ texts */
   const S = {
     fr: {
-      btn: 'Vérifiez votre fichier ici', again: 'Vérifier à nouveau', busy: 'Vérification en cours…',
+      btn: 'Vérifier et corriger mon fichier', again: 'Vérifier à nouveau', busy: 'Vérification en cours…',
       err: 'Ce fichier ne peut pas être lu. Envoyez un PDF.', notpdf: 'La vérification fonctionne avec des fichiers PDF.',
       sumOk: 'Tout est bon. Votre fichier est prêt pour l’impression.',
-      sumFix: 'Votre fichier peut être imprimé. {n} point(s) à voir avant.',
-      sumBad: '{n} point(s) à corriger pour un bon résultat.',
+      sumFix: '{n} point(s) à voir',
+      sumBad: '{n} point(s) à corriger',
       order: 'Commande : {w} × {h} mm, papier {p}', coated: 'couché', uncoated: 'non couché',
-      pages: '{n} page(s)', page: 'Page {i} / {n}', sol: 'Solution : ',
+      pages: '{n} page(s)', page: 'Page {i} / {n}', sol: '',
       format: 'Format', bleed: 'Fond perdu', fonts: 'Polices', images: 'Images', colour: 'Couleurs', profile: 'Profil couleur',
       fmtOk: '{w} × {h} mm, comme commandé.',
       fmtScale: 'Votre fichier : {fw} × {fh} mm. Commande : {w} × {h} mm. Les proportions sont les mêmes.',
-      fmtScaleFix: 'nous adaptons la taille ({pct} %), ou envoyez un fichier au bon format.',
+      fmtScaleFix: 'nous adaptons la taille ({pct} %).',
       fmtBad: 'Votre fichier : {fw} × {fh} mm. Commande : {w} × {h} mm.',
       fmtBadFix: 'envoyez un fichier au bon format, ou changez le format de la commande.',
       fmtSome: '{k} page(s) sur {n} n’ont pas le format commandé.',
       blOk: 'Fond perdu de {b} mm présent.', blNone: 'Marges blanches tout autour : pas besoin de fond perdu.',
       blMiss: 'Pas assez de fond perdu. Un filet blanc peut apparaître au bord après la coupe.',
-      blFix: 'exportez avec {b} mm de fond perdu, ou nous prolongeons les bords (voir l’aperçu).',
+      blFix: 'nous prolongeons les bords de {b} mm en miroir (voir l’aperçu). Un texte ou un logo tout près du bord peut s’y répéter ; cette bande est coupée.',
       foOk: 'Toutes les polices sont incorporées.', foNone: 'Pas de polices dans le fichier (texte vectorisé ou image).',
       foBad: '{n} police(s) non incorporée(s) : {l}. Le texte peut changer à l’impression.',
       foFix: 'exportez le PDF avec les polices incorporées, ou vectorisez le texte.',
@@ -47,47 +47,54 @@
       imWarn: 'Image la plus basse : {p} ppi (page {g}). Elle peut paraître un peu floue.',
       imBad: 'Image la plus basse : {p} ppi (page {g}). Elle sera floue ou pixélisée.',
       imFix: 'utilisez une image plus grande. Idéal : 300 ppi à la taille imprimée.',
-      coRgb: 'Le fichier contient du RVB ({l}). Nous imprimons en CMJN : les couleurs très vives sortent plus ternes.',
-      coRgbFix: 'exportez en CMJN, ou nous convertissons pour vous.',
-      coSpot: 'Tons directs ({l}) : imprimés en CMJN, la teinte peut différer.',
+      coRgb: 'Le fichier contient du RVB ({l}). Nous imprimons en CMJN.',
+      coRgbFix: 'nous convertissons en CMJN. Les couleurs très vives deviennent plus ternes (voir l’aperçu, à titre indicatif).',
+      coSpot: 'Tons directs ({l}). Nous imprimons en CMJN.',
       rgbImg: '{n} image(s)', rgbVec: 'textes ou formes',
       prOk: '{p}. C’est le bon profil pour ce papier.',
       prNone: 'Pas de profil dans le fichier. Nous imprimons avec {t}.',
       prClass: 'Fichier préparé pour papier {a} ({p}). Votre papier est {b} : nous adaptons vers {t}.',
       prOther: 'Profil du fichier : {p}. Nous adaptons vers {t}, notre standard pour ce papier.',
       pvFile: 'Votre fichier', pvFix: 'Après correction', pvCut: 'ligne de coupe', pvOff: 'ce qui dépasse est coupé', pvNote: 'Aperçu, pas une épreuve couleur.',
-      ask: 'Comment voulez-vous continuer ?',
-      aNew: 'Envoyer un nouveau fichier', aNewS: 'vous corrigez et remplacez le fichier',
-      aFix: 'Click Click corrige', aFixS: 'nous appliquons les solutions proposées',
-      aAsIs: 'Imprimer tel quel', aAsIsS: 'sans correction',
-      wAsIs: 'D’accord, nous imprimons ce fichier tel quel. Attention : le résultat imprimé sera différent de ce que vous voyez à l’écran.',
-      wFix: 'D’accord, nous corrigeons ce que nous pouvons. Le résultat imprimé peut quand même différer un peu de ce que vous voyez à l’écran.',
-      wWe: 'Nous corrigeons :', wCant: 'Reste tel quel :', wConcern: 'Concerné :',
+      ask: 'Que voulez-vous faire ?',
+      aNew: 'Envoyer un nouveau fichier', aNewS: 'le meilleur résultat : vous corrigez le fichier vous-même',
+      aFix: 'Pas le temps ? Nous corrigeons', aFixS: 'Click Click corrige : {l}',
+      aAsIs: 'Continuer sans correction', aAsIsS: 'nous imprimons le fichier tel quel',
+      wAsIs: 'Nous imprimons votre fichier tel quel, sans correction.',
+      wFix: 'Nous corrigeons votre fichier.',
+      wWe: 'Nous corrigeons :', wCant: 'Reste tel quel :', wConcern: 'Points non corrigés :',
       confirm: 'Je confirme', back: 'Retour', replace: 'Remplacer le fichier',
       doneAsIs: 'Noté : impression tel quel.', doneFix: 'Noté : Click Click corrige le fichier.', doneNote: 'Vous pouvez encore remplacer le fichier avant de commander.',
       zoom: 'Cliquez sur l’image pour l’agrandir.', loupe: 'Loupe : passez sur l’image, ou touchez-la, pour voir les détails.', close: 'Fermer', saving: 'Nous préparons le fichier corrigé…',
       wNew: 'Un nouveau fichier corrigé est enregistré avec votre commande.', doneFile: 'Nouveau fichier enregistré : {f}', doneIn: 'Corrigé dans ce fichier :', doneLater: 'Nous faisons encore à l’atelier :',
       failFix: 'Le fichier corrigé n’a pas pu être créé ici. Nous faisons les corrections à l’atelier.',
       tBleed: 'fond perdu ajouté', tRgb: 'conversion RVB → CMJN', tScale: 'taille adaptée', tSpot: 'tons directs → CMJN',
+      intro: 'Nous montrons ce que nous pouvons corriger. Vous restez responsable de votre fichier.',
+      canFix: 'Nous pouvons corriger : ', cantFix: 'Nous ne pouvons pas corriger : ', coSpotFix: 'nous convertissons en CMJN. La teinte peut différer.',
+      wScreen: 'Le résultat imprimé peut différer de ce que vous voyez à l’écran.',
+      agree: 'J’ai regardé l’aperçu et je confirme ce choix. Je reste responsable de mon fichier et du résultat imprimé.',
+      pvShown: 'Montré : {l}.', tSim: 'couleurs d’impression (indication)', sFmt: 'la taille', sBleed: 'le fond perdu', sRgb: 'les couleurs', sSpot: 'les tons directs',
+      btnA: 'Vérifier', btnB: 'et corriger mon fichier', noFix: 'Nous ne pouvons pas corriger ce fichier ({l}). Envoyez un nouveau fichier.',
+      foStd: 'Polices standard non incorporées : {l}. Nous pouvons les imprimer ; l’aspect peut légèrement différer.', offS: 'pas possible pour ce fichier : {l}', refuse: 'Nous ne pouvons pas imprimer ce fichier ({l}). Envoyez un nouveau fichier.',
     },
     en: {
-      btn: 'Check your file here', again: 'Check again', busy: 'Checking…',
+      btn: 'Check and correct my file', again: 'Check again', busy: 'Checking…',
       err: 'This file cannot be read. Please send a PDF.', notpdf: 'The check works with PDF files.',
       sumOk: 'All good. Your file is ready for print.',
-      sumFix: 'Your file can be printed. {n} point(s) to look at first.',
-      sumBad: '{n} point(s) to fix for a good result.',
+      sumFix: '{n} point(s) to look at',
+      sumBad: '{n} point(s) to correct',
       order: 'Order: {w} × {h} mm, {p} paper', coated: 'coated', uncoated: 'uncoated',
-      pages: '{n} page(s)', page: 'Page {i} / {n}', sol: 'Fix: ',
+      pages: '{n} page(s)', page: 'Page {i} / {n}', sol: '',
       format: 'Size', bleed: 'Bleed', fonts: 'Fonts', images: 'Images', colour: 'Colours', profile: 'Colour profile',
       fmtOk: '{w} × {h} mm, as ordered.',
       fmtScale: 'Your file: {fw} × {fh} mm. Order: {w} × {h} mm. The proportions are the same.',
-      fmtScaleFix: 'we resize it ({pct}%), or send a file in the right size.',
+      fmtScaleFix: 'we resize it ({pct}%).',
       fmtBad: 'Your file: {fw} × {fh} mm. Order: {w} × {h} mm.',
       fmtBadFix: 'send a file in the right size, or change the size of the order.',
       fmtSome: '{k} of {n} page(s) do not have the ordered size.',
       blOk: '{b} mm bleed present.', blNone: 'White margins all around: no bleed needed.',
       blMiss: 'Not enough bleed. A thin white line can show at the edge after cutting.',
-      blFix: 'export with {b} mm bleed, or we extend the edges (see preview).',
+      blFix: 'we extend the edges by {b} mm by mirroring them (see preview). Text or a logo very close to the edge can repeat there; that strip is cut off.',
       foOk: 'All fonts are embedded.', foNone: 'No fonts in the file (text is outlined or an image).',
       foBad: '{n} font(s) not embedded: {l}. The text can change in print.',
       foFix: 'export the PDF with fonts embedded, or convert the text to outlines.',
@@ -95,47 +102,54 @@
       imWarn: 'Lowest image: {p} ppi (page {g}). It may look slightly soft.',
       imBad: 'Lowest image: {p} ppi (page {g}). It will look blurry or pixelated.',
       imFix: 'use a larger image. Ideal: 300 ppi at print size.',
-      coRgb: 'The file contains RGB ({l}). We print in CMYK: very bright colours come out duller.',
-      coRgbFix: 'export in CMYK, or we convert it for you.',
-      coSpot: 'Spot colours ({l}): printed in CMYK, the shade can differ.',
+      coRgb: 'The file contains RGB ({l}). We print in CMYK.',
+      coRgbFix: 'we convert to CMYK. Very bright colours become duller (see preview, as an indication).',
+      coSpot: 'Spot colours ({l}). We print in CMYK.',
       rgbImg: '{n} image(s)', rgbVec: 'text or shapes',
       prOk: '{p}. The right profile for this paper.',
       prNone: 'No profile in the file. We print with {t}.',
       prClass: 'File prepared for {a} paper ({p}). Your paper is {b}: we adjust to {t}.',
       prOther: 'Profile in the file: {p}. We adjust to {t}, our standard for this paper.',
       pvFile: 'Your file', pvFix: 'After correction', pvCut: 'cut line', pvOff: 'everything outside it is cut off', pvNote: 'Preview, not a colour proof.',
-      ask: 'How do you want to continue?',
-      aNew: 'Send a new file', aNewS: 'you fix it and replace the file',
-      aFix: 'Click Click fixes it', aFixS: 'we apply the proposed fixes',
-      aAsIs: 'Print as it is', aAsIsS: 'no correction',
-      wAsIs: 'OK, we print this file as it is. Please note: the printed result will be different from what you see on screen.',
-      wFix: 'OK, we fix what we can. The printed result can still differ a little from what you see on screen.',
-      wWe: 'We fix:', wCant: 'Stays as it is:', wConcern: 'Concerned:',
+      ask: 'What do you want to do?',
+      aNew: 'Send a new file', aNewS: 'the best result: you correct the file yourself',
+      aFix: 'No time? We correct it', aFixS: 'Click Click corrects: {l}',
+      aAsIs: 'Continue without correction', aAsIsS: 'we print the file as it is',
+      wAsIs: 'We print your file as it is, without correction.',
+      wFix: 'We correct your file.',
+      wWe: 'We fix:', wCant: 'Stays as it is:', wConcern: 'Points not corrected:',
       confirm: 'I confirm', back: 'Back', replace: 'Replace the file',
       doneAsIs: 'Noted: print as it is.', doneFix: 'Noted: Click Click fixes the file.', doneNote: 'You can still replace the file before ordering.',
       zoom: 'Click the image to enlarge it.', loupe: 'Magnifier: move over the image, or touch it, to see the details.', close: 'Close', saving: 'Preparing the corrected file…',
       wNew: 'A new, corrected file is saved with your order.', doneFile: 'New file saved: {f}', doneIn: 'Corrected in this file:', doneLater: 'We still do in the workshop:',
       failFix: 'The corrected file could not be made here. We make the corrections in the workshop.',
       tBleed: 'bleed added', tRgb: 'RGB → CMYK conversion', tScale: 'size adjusted', tSpot: 'spot colours → CMYK',
+      intro: 'We show what we can correct. You remain responsible for your file.',
+      canFix: 'We can correct this: ', cantFix: 'We cannot correct this: ', coSpotFix: 'we convert to CMYK. The shade can differ.',
+      wScreen: 'The printed result can differ from what you see on screen.',
+      agree: 'I have looked at the preview and I confirm this choice. I remain responsible for my file and for the printed result.',
+      pvShown: 'Shown: {l}.', tSim: 'print colours (indication)', sFmt: 'the size', sBleed: 'the bleed', sRgb: 'the colours', sSpot: 'the spot colours',
+      btnA: 'Check', btnB: 'and correct my file', noFix: 'We cannot correct this file ({l}). Please send a new file.',
+      foStd: 'Standard fonts, not embedded: {l}. We can print them; the look can differ slightly.', offS: 'not possible for this file: {l}', refuse: 'We cannot print this file ({l}). Please send a new file.',
     },
     nl: {
-      btn: 'Controleer hier je bestand', again: 'Opnieuw controleren', busy: 'Bezig met controleren…',
+      btn: 'Mijn bestand controleren en verbeteren', again: 'Opnieuw controleren', busy: 'Bezig met controleren…',
       err: 'Dit bestand kan niet gelezen worden. Stuur een pdf.', notpdf: 'De controle werkt met pdf-bestanden.',
       sumOk: 'Alles in orde. Je bestand is klaar om te drukken.',
-      sumFix: 'Je bestand kan gedrukt worden. Eerst {n} punt(en) om na te kijken.',
-      sumBad: '{n} punt(en) te verbeteren voor een goed resultaat.',
+      sumFix: '{n} punt(en) om na te kijken',
+      sumBad: '{n} punt(en) te verbeteren',
       order: 'Bestelling: {w} × {h} mm, {p} papier', coated: 'gestreken', uncoated: 'ongestreken',
-      pages: '{n} pagina(’s)', page: 'Pagina {i} / {n}', sol: 'Oplossing: ',
+      pages: '{n} pagina(’s)', page: 'Pagina {i} / {n}', sol: '',
       format: 'Formaat', bleed: 'Afloop', fonts: 'Lettertypes', images: 'Beelden', colour: 'Kleuren', profile: 'Kleurprofiel',
       fmtOk: '{w} × {h} mm, zoals besteld.',
       fmtScale: 'Je bestand: {fw} × {fh} mm. Bestelling: {w} × {h} mm. De verhoudingen zijn dezelfde.',
-      fmtScaleFix: 'wij passen de grootte aan ({pct} %), of stuur een bestand in het juiste formaat.',
+      fmtScaleFix: 'wij passen de grootte aan ({pct} %).',
       fmtBad: 'Je bestand: {fw} × {fh} mm. Bestelling: {w} × {h} mm.',
       fmtBadFix: 'stuur een bestand in het juiste formaat, of wijzig het formaat van de bestelling.',
       fmtSome: '{k} van de {n} pagina(’s) hebben niet het bestelde formaat.',
       blOk: '{b} mm afloop aanwezig.', blNone: 'Witte marges rondom: geen afloop nodig.',
       blMiss: 'Te weinig afloop. Na het snijden kan er een wit randje zichtbaar zijn.',
-      blFix: 'exporteer met {b} mm afloop, of wij verlengen de randen (zie voorbeeld).',
+      blFix: 'wij verlengen de randen met {b} mm door ze te spiegelen (zie voorbeeld). Tekst of een logo vlak bij de rand kan daar herhaald worden; die strook wordt weggesneden.',
       foOk: 'Alle lettertypes zijn ingesloten.', foNone: 'Geen lettertypes in het bestand (tekst is omgezet naar contouren of beeld).',
       foBad: '{n} lettertype(s) niet ingesloten: {l}. De tekst kan veranderen bij het drukken.',
       foFix: 'exporteer de pdf met ingesloten lettertypes, of zet de tekst om naar contouren.',
@@ -143,28 +157,35 @@
       imWarn: 'Laagste beeld: {p} ppi (pagina {g}). Het kan wat onscherp lijken.',
       imBad: 'Laagste beeld: {p} ppi (pagina {g}). Het wordt wazig of korrelig.',
       imFix: 'gebruik een groter beeld. Ideaal: 300 ppi op drukformaat.',
-      coRgb: 'Het bestand bevat RGB ({l}). Wij drukken in CMYK: heel felle kleuren worden doffer.',
-      coRgbFix: 'exporteer in CMYK, of wij zetten het voor je om.',
-      coSpot: 'Steunkleuren ({l}): gedrukt in CMYK, de tint kan afwijken.',
+      coRgb: 'Het bestand bevat RGB ({l}). Wij drukken in CMYK.',
+      coRgbFix: 'wij zetten om naar CMYK. Heel felle kleuren worden doffer (zie voorbeeld, als indicatie).',
+      coSpot: 'Steunkleuren ({l}). Wij drukken in CMYK.',
       rgbImg: '{n} beeld(en)', rgbVec: 'tekst of vormen',
       prOk: '{p}. Het juiste profiel voor dit papier.',
       prNone: 'Geen profiel in het bestand. Wij drukken met {t}.',
       prClass: 'Bestand gemaakt voor {a} papier ({p}). Je papier is {b}: wij passen aan naar {t}.',
       prOther: 'Profiel in het bestand: {p}. Wij passen aan naar {t}, onze standaard voor dit papier.',
       pvFile: 'Je bestand', pvFix: 'Na correctie', pvCut: 'snijlijn', pvOff: 'alles daarbuiten wordt weggesneden', pvNote: 'Voorbeeld, geen kleurproef.',
-      ask: 'Hoe wil je verdergaan?',
-      aNew: 'Een nieuw bestand sturen', aNewS: 'je verbetert en vervangt het bestand',
-      aFix: 'Click Click verbetert', aFixS: 'wij passen de voorgestelde oplossingen toe',
-      aAsIs: 'Drukken zoals het is', aAsIsS: 'zonder correctie',
-      wAsIs: 'Oké, we drukken dit bestand zoals het is. Let op: het gedrukte resultaat zal anders zijn dan wat je op je scherm ziet.',
-      wFix: 'Oké, we verbeteren wat we kunnen. Het gedrukte resultaat kan toch wat afwijken van wat je op je scherm ziet.',
-      wWe: 'Wij verbeteren:', wCant: 'Blijft zoals het is:', wConcern: 'Het gaat om:',
+      ask: 'Wat wil je doen?',
+      aNew: 'Een nieuw bestand sturen', aNewS: 'het beste resultaat: je verbetert het bestand zelf',
+      aFix: 'Geen tijd? Wij verbeteren', aFixS: 'Click Click verbetert: {l}',
+      aAsIs: 'Verdergaan zonder verbetering', aAsIsS: 'wij drukken het bestand zoals het is',
+      wAsIs: 'Wij drukken je bestand zoals het is, zonder verbetering.',
+      wFix: 'Wij verbeteren je bestand.',
+      wWe: 'Wij verbeteren:', wCant: 'Blijft zoals het is:', wConcern: 'Niet verbeterde punten:',
       confirm: 'Ik bevestig', back: 'Terug', replace: 'Bestand vervangen',
       doneAsIs: 'Genoteerd: drukken zoals het is.', doneFix: 'Genoteerd: Click Click verbetert het bestand.', doneNote: 'Je kan het bestand nog vervangen voor je bestelt.',
       zoom: 'Klik op het beeld om het te vergroten.', loupe: 'Vergrootglas: beweeg over het beeld, of raak het aan, om de details te zien.', close: 'Sluiten', saving: 'We maken het verbeterde bestand…',
       wNew: 'Een nieuw, verbeterd bestand wordt bij je bestelling bewaard.', doneFile: 'Nieuw bestand bewaard: {f}', doneIn: 'Verbeterd in dit bestand:', doneLater: 'Dit doen we nog in het atelier:',
       failFix: 'Het verbeterde bestand kon hier niet gemaakt worden. We doen de correcties in het atelier.',
       tBleed: 'afloop toegevoegd', tRgb: 'omzetting RGB → CMYK', tScale: 'grootte aangepast', tSpot: 'steunkleuren → CMYK',
+      intro: 'We tonen wat we kunnen verbeteren. Je blijft verantwoordelijk voor je bestand.',
+      canFix: 'Dit kunnen wij verbeteren: ', cantFix: 'Dit kunnen wij niet verbeteren: ', coSpotFix: 'wij zetten om naar CMYK. De tint kan afwijken.',
+      wScreen: 'Het gedrukte resultaat kan afwijken van wat je op je scherm ziet.',
+      agree: 'Ik heb het voorbeeld bekeken en bevestig deze keuze. Ik blijf verantwoordelijk voor mijn bestand en voor het gedrukte resultaat.',
+      pvShown: 'Getoond: {l}.', tSim: 'drukkleuren (indicatie)', sFmt: 'de grootte', sBleed: 'de afloop', sRgb: 'de kleuren', sSpot: 'de steunkleuren',
+      btnA: 'Controleren', btnB: 'en mijn bestand verbeteren', noFix: 'Wij kunnen dit bestand niet verbeteren ({l}). Stuur een nieuw bestand.',
+      foStd: 'Standaardlettertypes, niet ingesloten: {l}. Wij kunnen ze drukken; het uitzicht kan licht afwijken.', offS: 'niet mogelijk voor dit bestand: {l}', refuse: 'Wij kunnen dit bestand niet drukken ({l}). Stuur een nieuw bestand.',
     },
   };
   const tx = (lang, k, v) => { let s = (S[lang] || S.fr)[k]; if (s === undefined) s = S.fr[k] || k; return v ? s.replace(/\{(\w+)\}/g, (m, x) => (v[x] !== undefined ? v[x] : m)) : s; };
@@ -363,7 +384,7 @@
     if (!off) add('format', 'ok', ['fmtOk', V]);
     else if (fits.every((x) => x === 'scale')) {
       const land = (p0.w > p0.h) !== (order.w > order.h), pct = Math.round(100 * (land ? order.h : order.w) / p0.w);
-      scaled = true; add('format', 'fix', ['fmtScale', V], ['fmtScaleFix', { pct }], { canFix: 'tScale' });
+      scaled = true; add('format', 'fix', ['fmtScale', V], ['fmtScaleFix', { pct }], { canFix: 'tScale', short: 'sFmt' });
       todo.push({ code: 'scale', text: 'Size: file ' + V.fw + ' × ' + V.fh + ' mm, order ' + V.w + ' × ' + V.h + ' mm → scale to ' + pct + ' %' });
     } else {
       add('format', 'bad', off < n ? ['fmtSome', { k: off, n }] : ['fmtBad', V], ['fmtBadFix'], off < n ? { more: ['fmtBad', V] } : null);
@@ -376,24 +397,27 @@
       else { edge++; pg.bleedMissing = pg.boxBleed < need - 0.2; }
       if (pg.bleedMissing) miss++;
     });
-    if (miss) { add('bleed', 'fix', ['blMiss'], ['blFix', { b: f1(need) }], { canFix: 'tBleed' }); todo.push({ code: 'bleed_add', text: 'Bleed: missing on ' + miss + ' of ' + n + ' page(s) → add ' + f1(need) + ' mm (mirror edges)' }); }
+    if (miss) { add('bleed', 'fix', ['blMiss'], ['blFix', { b: f1(need) }], { canFix: 'tBleed', short: 'sBleed' }); todo.push({ code: 'bleed_add', text: 'Bleed: missing on ' + miss + ' of ' + n + ' page(s) → add ' + f1(need) + ' mm (mirror edges)' }); }
     else add('bleed', 'ok', edge ? ['blOk', { b: f1(need) }] : ['blNone']);
     // fonts
-    const bad = [...new Set(A.scan.fonts.filter((f) => !f.emb).map((f) => f.name))];
-    if (bad.length) { add('fonts', 'bad', ['foBad', { n: bad.length, l: bad.slice(0, 4).join(', ') + (bad.length > 4 ? '…' : '') }], ['foFix']); todo.push({ code: 'fonts', text: 'Fonts not embedded: ' + bad.join(', ') }); }
+    // the 14 standard PDF fonts (Helvetica, Times, Courier, Symbol, ZapfDingbats) can be printed without being embedded (Kris, 3 Dec 2026)
+    const STD = /^(?:[A-Z]{6}\+)?(?:(?:Helvetica|Courier)(?:-(?:Bold|Oblique|BoldOblique))?|Times-(?:Roman|Bold|Italic|BoldItalic)|Symbol|ZapfDingbats)$/;
+    const notEmb = [...new Set(A.scan.fonts.filter((f) => !f.emb).map((f) => f.name))], bad = notEmb.filter((x) => !STD.test(x)), std = notEmb.filter((x) => STD.test(x));
+    if (std.length && !bad.length) { add('fonts', 'info', ['foStd', { l: std.slice(0, 4).join(', ') + (std.length > 4 ? '…' : '') }]); todo.push({ code: 'fonts_std', text: 'Standard fonts not embedded: ' + std.join(', ') }); }
+    else if (bad.length) { add('fonts', 'bad', ['foBad', { n: bad.length, l: bad.slice(0, 4).join(', ') + (bad.length > 4 ? '…' : '') }], ['foFix']); todo.push({ code: 'fonts', text: 'Fonts not embedded: ' + bad.join(', ') }); }
     else add('fonts', 'ok', [A.scan.fonts.length ? 'foOk' : 'foNone']);
     // images
     let low = null, any = false;
     pages.forEach((pg) => pg.imgs.forEach((im) => { if (im.wmm < 10 || im.hmm < 10) return; any = true; if (!low || im.ppi < low.ppi) low = { ppi: im.ppi, page: pg.i + 1 }; }));
     if (!any) add('images', 'ok', ['imNone']);
     else { const v = { p: Math.round(low.ppi), g: low.page };
-      if (low.ppi < OPT.ppiBad) { add('images', 'bad', ['imBad', v], ['imFix']); todo.push({ code: 'lowres', text: 'Images: lowest ' + v.p + ' ppi (page ' + v.g + ')' }); }
+      if (low.ppi < OPT.ppiBad) { add('images', 'bad', ['imBad', v], ['imFix'], { refuse: true }); todo.push({ code: 'lowres', text: 'Images: lowest ' + v.p + ' ppi (page ' + v.g + ')' }); }
       else if (low.ppi < OPT.ppiWarn) { add('images', 'fix', ['imWarn', v], ['imFix']); todo.push({ code: 'lowres', text: 'Images: lowest ' + v.p + ' ppi (page ' + v.g + ')' }); }
       else add('images', 'ok', ['imOk', v]); }
     // colour: only when something is not CMYK
     const rgb = A.scan.rgbImages > 0 || A.scan.rgbVector, spots = [...A.scan.spots];
-    if (rgb) { add('colour', 'fix', ['coRgb', { rgb: { img: A.scan.rgbImages, vec: A.scan.rgbVector } }], ['coRgbFix'], { canFix: 'tRgb' }); todo.push({ code: 'rgb_convert', text: 'Colour: RGB in the file (' + [A.scan.rgbImages ? A.scan.rgbImages + ' image(s)' : '', A.scan.rgbVector ? 'text/shapes' : ''].filter(Boolean).join(', ') + ') → convert to CMYK' }); }
-    if (spots.length) { add('spot', 'fix', ['coSpot', { l: spots.slice(0, 3).join(', ') + (spots.length > 3 ? '…' : '') }], null, { canFix: 'tSpot' }); todo.push({ code: 'spot_convert', text: 'Colour: spot colours (' + spots.join(', ') + ') → CMYK' }); }
+    if (rgb) { add('colour', 'fix', ['coRgb', { rgb: { img: A.scan.rgbImages, vec: A.scan.rgbVector } }], ['coRgbFix'], { canFix: 'tRgb', short: 'sRgb' }); todo.push({ code: 'rgb_convert', text: 'Colour: RGB in the file (' + [A.scan.rgbImages ? A.scan.rgbImages + ' image(s)' : '', A.scan.rgbVector ? 'text/shapes' : ''].filter(Boolean).join(', ') + ') → convert to CMYK' }); }
+    if (spots.length) { add('spot', 'fix', ['coSpot', { l: spots.slice(0, 3).join(', ') + (spots.length > 3 ? '…' : '') }], ['coSpotFix'], { canFix: 'tSpot', short: 'sSpot' }); todo.push({ code: 'spot_convert', text: 'Colour: spot colours (' + spots.join(', ') + ') → CMYK' }); }
     // profile: always shown, never a reason to stop the customer
     const tgt = order.paper === 'uncoated' ? 'PSO Uncoated v3 (FOGRA52)' : 'PSO Coated v3 (FOGRA51)';
     const d = A.scan.oi, cls = paperClass(d + ' ' + A.scan.oiId);
@@ -404,7 +428,7 @@
     const nBad = items.filter((x) => x.level === 'bad').length, nFix = items.filter((x) => x.level === 'fix').length;
     pages.forEach((pg) => { if (!scaled) pg.fit = pg.fit === 'scale' ? 'bad' : pg.fit; });
     const inFile = []; if (miss) inFile.push('tBleed'); if (scaled) inFile.push('tScale');      // what the corrected file contains; the rest is prepress work
-    return { status: nBad ? 'bad' : nFix ? 'fix' : 'ok', nBad, nFix, items, todo, pages: n, scaled, inFile };
+    return { status: nBad ? 'bad' : nFix ? 'fix' : 'ok', nBad, nFix, items, todo, pages: n, scaled, inFile, sim: rgb };
   }
 
   /* ------------------------------------------------------------------ preview: the page with the cut line; missing bleed shown as mirrored edges */
@@ -414,7 +438,28 @@
     const tr = pg.tr, X0 = Math.ceil(tr.x0) + 1, Y0 = Math.ceil(tr.y0) + 1;
     return { B: Math.round(need * pg.pxmm), X0, Y0, tw: Math.floor(tr.x1) - 1 - X0, th: Math.floor(tr.y1) - 1 - Y0 };
   }
-  function drawPreview(target, pg, need, withFix) {
+  // Indication of how RGB colours come out in CMYK print, WITHOUT a colour profile (Kris, 3 Dec 2026: no profile in the shop).
+  // It is a rough rule, not a conversion: the more saturated a colour, the more it is pulled towards grey, strongest for the
+  // hues print cannot reach (bright green, blue, violet, orange); white becomes paper white and black a little lighter.
+  // Uncoated paper takes more colour away than coated paper. Always labelled "indication" on screen.
+  const HUE_W = [[0, .7], [30, .95], [60, .3], [120, 1], [180, .55], [240, 1], [285, 1], [325, .6], [360, .7]];
+  function simulatePrint(cx, W, H, paper) {
+    const im = cx.getImageData(0, 0, W, H), d = im.data, un = paper === 'uncoated';
+    const K = un ? 0.5 : 0.34, bp = un ? 30 : 12, wp = un ? [250, 247, 240] : [255, 253, 250];
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      let R = r, G = g, B = b;
+      if (mx - mn > 8) {
+        const c = mx - mn; let h = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4; h = (h * 60 + 360) % 360;
+        let w = .7; for (let k = 1; k < HUE_W.length; k++) if (h <= HUE_W[k][0]) { const a = HUE_W[k - 1], z = HUE_W[k]; w = a[1] + (z[1] - a[1]) * (h - a[0]) / (z[0] - a[0]); break; }
+        const sat = c / mx, f = 1 - K * w * Math.pow(sat, 1.5), lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        R = lum + (r - lum) * f; G = lum + (g - lum) * f; B = lum + (b - lum) * f;
+      }
+      d[i] = bp + (wp[0] - bp) * R / 255; d[i + 1] = bp + (wp[1] - bp) * G / 255; d[i + 2] = bp + (wp[2] - bp) * B / 255;
+    }
+    cx.putImageData(im, 0, 0);
+  }
+  function drawPreview(target, pg, need, withFix, simPaper) {
     const { B, X0, Y0, tw, th } = pvGeo(pg, need), W = tw + 2 * B, H = th + 2 * B;
     target.width = W; target.height = H;
     const cx = target.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
@@ -428,6 +473,7 @@
       if (pg.vs.T === 'missing') { cx.save(); cx.translate(0, B); cx.scale(1, -1); cx.drawImage(s, 0, B, W, B, 0, 0, W, B); cx.restore(); }
       if (pg.vs.B === 'missing') { cx.save(); cx.translate(0, H - B); cx.scale(1, -1); cx.drawImage(s, 0, H - 2 * B, W, B, 0, -B, W, B); cx.restore(); }
     }
+    if (simPaper) simulatePrint(cx, W, H, simPaper);
     // the bleed outside the cut line is shown in its real colours (no veil over it); the dashed line alone marks the cut
     cx.lineWidth = Math.max(2, Math.max(W, H) / 330);
     cx.setLineDash([]); cx.strokeStyle = '#fffdf8'; cx.strokeRect(B + .5, B + .5, tw - 1, th - 1);          // white under the dashes: the line stays visible on any artwork
@@ -486,6 +532,10 @@
 .ccgfc button{font:inherit;cursor:pointer}
 .ccgfc .fc-go{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:0;background:var(--fc-blue);color:var(--fc-on);font-weight:700}
 .ccgfc .fc-go[disabled]{opacity:.6;cursor:default}
+.ccgfc .fc-go.split{padding:0;gap:0;overflow:hidden;background:var(--ccgfc-green,#15803d)}
+.ccgfc .fc-go.split span{padding:10px 14px;color:#fff}
+.ccgfc .fc-go.split span:first-child{background:var(--fc-blue);padding:10px 18px;border-radius:999px}
+.ccgfc .fc-go.split span:last-child{padding-right:18px}
 .ccgfc .fc-msg{margin:8px 0 0;color:var(--fc-soft)}
 .ccgfc .fc-box{margin-top:14px;border:1px solid var(--fc-rule);border-radius:14px;background:var(--fc-bg);overflow:hidden}
 .ccgfc .fc-sum{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--fc-rule)}
@@ -499,10 +549,10 @@
 .ccgfc .fc-list p{margin:2px 0 0;overflow-wrap:anywhere}
 .ccgfc .fc-list .fc-fix{color:var(--fc-soft)}
 .ccgfc .fc-list .fc-fix b{color:var(--fc-ink)}
-.ccgfc .fc-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.95em;border:2px solid var(--fc-blue);color:var(--fc-blue);flex:none}
-.ccgfc .fc-ic.fix{background:var(--fc-tint);border-color:var(--fc-ink);color:var(--fc-ink)}
-.ccgfc .fc-ic.bad{background:var(--fc-blue);color:var(--fc-on)}
-.ccgfc .fc-ic.info{border-color:var(--fc-rule);color:var(--fc-soft);font-style:italic;font-family:Georgia,serif}
+.ccgfc .fc-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.95em;border:0;color:#fff;flex:none}
+.ccgfc .fc-ic.ok{background:var(--ccgfc-green,#15803d)}
+.ccgfc .fc-ic.fix,.ccgfc .fc-ic.bad{background:var(--ccgfc-red,#e5352b);color:var(--fc-blue)}   /* red inside, the ! marks stay in the house blue (Kris, 3 Dec 2026); the fill is a lighter red so the blue mark stays readable */
+.ccgfc .fc-ic.info{background:var(--ccgfc-orange,#c2620a);font-style:italic;font-family:Georgia,serif}
 .ccgfc .fc-pv{padding:14px 16px;border-left:1px solid var(--fc-rule);background:var(--fc-tint)}
 .ccgfc .fc-zoom{display:block;margin:0 auto;padding:0;border:0;background:none;cursor:zoom-in;max-width:100%}
 .ccgfc .fc-pv canvas{display:block;max-width:100%;max-height:340px;margin:0 auto;background:#fff;box-shadow:0 1px 8px rgba(28,26,94,.18)}
@@ -540,6 +590,19 @@
 .ccgfc .fc-warn{padding:12px 14px;border-radius:12px;background:var(--fc-tint);margin-bottom:10px}
 .ccgfc .fc-warn p{margin:0 0 6px}
 .ccgfc .fc-warn p:last-child{margin:0}
+.ccgfc .fc-intro{margin:0;padding:10px 16px;border-bottom:1px solid var(--fc-rule);color:var(--fc-ink);font-weight:700}
+.ccgfc .fc-opt.quiet{border-color:var(--fc-rule);color:var(--fc-soft);background:transparent;font-size:.9em}
+.ccgfc .fc-opt.quiet b{font-weight:600}
+.ccgfc .fc-nofix{margin:0 0 10px;font-weight:600}
+.ccgfc .fc-list .fc-how b{color:var(--fc-ink)}
+.ccgfc .fc-list .fc-how{color:var(--fc-soft)}
+.ccgfc .fc-chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-weight:600;cursor:pointer}
+.ccgfc .fc-chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--fc-blue)}
+.ccgfc .fc-opt[disabled]{opacity:.45;cursor:default}
+.ccgfc .fc-opt.off,.ccgfc .fc-opt.off[disabled]{opacity:1;border:1.5px dashed var(--ccgfc-red,#e5352b);background:rgba(120,120,120,.12);color:var(--fc-soft);cursor:not-allowed}
+.ccgfc .fc-opt.off b{text-decoration:line-through;font-weight:600}
+.ccgfc .fc-opt.off small{color:var(--ccgfc-red,#e5352b);font-weight:600}
+.ccgfc .fc-shown{margin:6px 0 0;text-align:center;font-size:.8em;color:var(--fc-ink);font-weight:600}
 .ccgfc .fc-link{border:0;background:none;color:var(--fc-blue);font-weight:700;padding:0;text-decoration:underline}
 @media (max-width:640px){.ccgfc .fc-grid{grid-template-columns:1fr}.ccgfc .fc-pv{border-left:0;border-top:1px solid var(--fc-rule)}}
 `;
@@ -548,7 +611,7 @@
 
   function mount(container, opts) {
     if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
-    const st = { lang: opts.lang || 'fr', A: null, R: null, order: null, name: '', bytes: null, fixed: null, fixErr: false, pj: null, lazy: [], hi: null, page: 0, withFix: true, step: 'ask', choice: null, busy: false, error: '' };
+    const st = { lang: opts.lang || 'fr', A: null, R: null, order: null, name: '', bytes: null, fixed: null, fixErr: false, pj: null, lazy: [], hi: null, page: 0, withFix: true, agree: false, step: 'ask', choice: null, busy: false, error: '' };
     const root = document.createElement('div'); root.className = 'ccgfc'; container.appendChild(root);
     const T = (k, v) => tx(st.lang, k, v);
     const api = { run, reset, setLang, get result() { return result(); } };
@@ -570,28 +633,39 @@
     }
     function render() {
       if (!st.R) {
-        root.innerHTML = `<button type="button" class="fc-go" ${st.busy ? 'disabled' : ''}>${esc(st.busy ? T('busy') : T('btn'))}</button>` + (st.error ? `<p class="fc-msg">${esc(T(st.error))}</p>` : '');
+        root.innerHTML = `<button type="button" class="fc-go${st.busy ? '' : ' split'}" aria-label="${esc(T('btn'))}" ${st.busy ? 'disabled' : ''}>${st.busy ? esc(T('busy')) : `<span>${esc(T('btnA'))}</span><span>${esc(T('btnB'))}</span>`}</button>` + (st.error ? `<p class="fc-msg">${esc(T(st.error))}</p>` : '');
         root.querySelector('.fc-go').onclick = run; return;
       }
       const R = st.R, o = st.order, title = R.status === 'ok' ? T('sumOk') : R.status === 'fix' ? T('sumFix', { n: R.nFix }) : T('sumBad', { n: R.nBad + R.nFix });
       const names = { format: 'format', bleed: 'bleed', fonts: 'fonts', images: 'images', colour: 'colour', spot: 'colour', profile: 'profile' };
-      const li = R.items.map((x) => `<li><span class="fc-ic ${x.level}" aria-hidden="true">${ICON[x.level]}</span><div><h4>${esc(T(names[x.id]))}</h4><p>${line(x.msg)}${x.more ? ' ' + line(x.more) : ''}</p>${x.fix ? `<p class="fc-fix"><b>${esc(T('sol'))}</b>${line(x.fix)}</p>` : ''}</div></li>`).join('');
+      const li = R.items.map((x) => `<li><span class="fc-ic ${x.level}" aria-hidden="true">${ICON[x.level]}</span><div><h4>${esc(T(names[x.id]))}</h4><p>${line(x.msg)}${x.more ? ' ' + line(x.more) : ''}</p>${x.fix ? `<p class="fc-how"><b>${esc(T(x.canFix ? 'canFix' : 'cantFix'))}</b>${line(x.fix)}</p>` : ''}</div></li>`).join('');
+      const hasFix = (p) => !!((p.bleedMissing && p.vs) || R.sim);                      // is there something to show under "after correction" on this page?
+      const shown = (p) => [p.bleedMissing && p.vs ? T('tBleed') : '', R.sim ? T('tSim') : ''].filter(Boolean).join(' · ');
       const deep = st.A.pages.filter((p) => p.canvas), pg = deep[Math.min(st.page, deep.length - 1)];
-      const pv = pg ? `<div class="fc-pv">${pg.bleedMissing && pg.sides ? `<div class="fc-pvbar"><span class="fc-seg"><button type="button" data-f="0" aria-pressed="${!st.withFix}">${esc(T('pvFile'))}</button><button type="button" data-f="1" aria-pressed="${st.withFix}">${esc(T('pvFix'))}</button></span></div>` : ''}<button type="button" class="fc-zoom" title="${esc(T('zoom'))}" aria-label="${esc(T('zoom'))}"><canvas></canvas></button>`
+      const pv = pg ? `<div class="fc-pv">${hasFix(pg) ? `<div class="fc-pvbar"><span class="fc-seg"><button type="button" data-f="0" aria-pressed="${!st.withFix}">${esc(T('pvFile'))}</button><button type="button" data-f="1" aria-pressed="${st.withFix}">${esc(T('pvFix'))}</button></span></div>` : ''}<button type="button" class="fc-zoom" title="${esc(T('zoom'))}" aria-label="${esc(T('zoom'))}"><canvas></canvas></button>`
         + (deep.length > 1 ? `<div class="fc-nav"><button type="button" data-d="-1" ${st.page <= 0 ? 'disabled' : ''} aria-label="‹">‹</button><span>${esc(T('page', { i: pg.i + 1, n: R.pages }))}</span><button type="button" data-d="1" ${st.page >= deep.length - 1 ? 'disabled' : ''} aria-label="›">›</button></div>` : '')
+        + (hasFix(pg) && st.withFix ? `<p class="fc-shown">${esc(T('pvShown', { l: shown(pg) }))}</p>` : '')
         + `<p class="fc-leg"><i></i>${esc(T('pvCut'))} · ${esc(T('pvOff'))}<br>${esc(T('zoom'))} ${esc(T('pvNote'))}</p></div>` : '';
       let ask = '';
       if (R.status !== 'ok') {
         const fixable = R.items.filter((x) => x.canFix), rest = R.items.filter((x) => x.level !== 'ok' && x.level !== 'info' && !x.canFix);
         const lbl = (x) => esc(T(names[x.id]));
-        if (st.step === 'ask') ask = `<h3>${esc(T('ask'))}</h3><div class="fc-opts">
+        // correction is only offered when nothing in the file is beyond our reach (wrong size that cannot be scaled, fonts, images far too small)
+        const blockers = R.items.filter((x) => x.level === 'bad'), canCorrect = fixable.length > 0 && !blockers.length; st.canCorrect = canCorrect;
+        const refused = R.items.filter((x) => x.refuse), names2 = (a) => [...new Set(a.map((x) => T(names[x.id])))].join(', '); st.refused = refused.length > 0;
+        // one decision for the whole file; the options say in words what happens
+        if (st.step === 'ask') ask = `<h3>${esc(T('ask'))}</h3>${blockers.length ? `<p class="fc-nofix">${esc(T(refused.length ? 'refuse' : 'noFix', { l: names2(refused.length ? refused : blockers) }))}</p>` : ''}<div class="fc-opts">
 <button type="button" class="fc-opt main" data-a="new"><b>${esc(T('aNew'))}</b><small>${esc(T('aNewS'))}</small></button>
-${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T('aFix'))}</b><small>${esc(T('aFixS'))}</small></button>` : ''}
-<button type="button" class="fc-opt" data-a="asis"><b>${esc(T('aAsIs'))}</b><small>${esc(T('aAsIsS'))}</small></button></div>`;
+${canCorrect ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T('aFix'))}</b><small>${esc(T('aFixS', { l: [...new Set(fixable.map((x) => T(x.short)))].join(', ') }))}</small></button>` : ''}
+${refused.length ? '' : `<button type="button" class="fc-opt quiet" data-a="asis"><b>${esc(T('aAsIs'))}</b><small>${esc(T('aAsIsS'))}</small></button>`}
+${blockers.length ? `<button type="button" class="fc-opt off" disabled><b>${esc(T('aFix'))}</b><small>${esc(T('offS', { l: names2(blockers) }))}</small></button>` : ''}
+${refused.length ? `<button type="button" class="fc-opt off" disabled><b>${esc(T('aAsIs'))}</b><small>${esc(T('offS', { l: names2(refused) }))}</small></button>` : ''}</div>`;
+        // confirmation: what happens, in short, and a tick box — the customer stays responsible for the file
         else if (st.step === 'confirm') ask = `<div class="fc-warn"><p><b>${esc(T(st.choice === 'fix' ? 'wFix' : 'wAsIs'))}</b></p>`
           + (st.choice === 'fix' ? `<p>${esc(T('wWe'))} ${fixable.map((x) => esc(T(x.canFix))).join(', ')}.</p>` + (rest.length ? `<p>${esc(T('wCant'))} ${rest.map(lbl).join(', ')}.</p>` : '') + (R.inFile.length ? `<p>${esc(T('wNew'))}</p>` : '')
             : `<p>${esc(T('wConcern'))} ${[...new Set(R.items.filter((x) => x.level === 'fix' || x.level === 'bad').map(lbl))].join(', ')}.</p>`)
-          + `</div><div class="fc-opts"><button type="button" class="fc-opt main" data-a="yes"><b>${esc(T('confirm'))}</b></button><button type="button" class="fc-opt" data-a="back"><b>${esc(T('back'))}</b></button></div>`;
+          + `<p>${esc(T('wScreen'))}</p></div><label class="fc-chk"><input type="checkbox" ${st.agree ? 'checked' : ''}><span>${esc(T('agree'))}</span></label>`
+          + `<div class="fc-opts"><button type="button" class="fc-opt main" data-a="yes" ${st.agree ? '' : 'disabled'}><b>${esc(T('confirm'))}</b></button><button type="button" class="fc-opt" data-a="back"><b>${esc(T('back'))}</b></button></div>`;
         else if (st.step === 'saving') ask = `<div class="fc-warn"><p><b>${esc(T('saving'))}</b></p></div>`;
         else {
           const byUs = st.choice === 'fix_by_ccg', later = fixable.map((x) => x.canFix).filter((k) => !(st.fixed && R.inFile.includes(k)));
@@ -603,9 +677,10 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
         }
         ask = `<div class="fc-ask">${ask}</div>`;
       }
-      root.innerHTML = `<div class="fc-box"><div class="fc-sum"><span class="fc-ic ${R.status}" aria-hidden="true">${ICON[R.status]}</span><div><b>${esc(title)}</b><small>${esc(st.name)} · ${esc(T('pages', { n: R.pages }))} · ${esc(T('order', { w: f1(o.w), h: f1(o.h), p: T(o.paper) }))}</small></div></div>
-<div class="fc-grid"><ul class="fc-list">${li}</ul>${pv}</div>${ask}</div>`;
-      const cv = root.querySelector('canvas'); if (cv && pg) drawPreview(cv, pg, st.A.need, st.withFix && pg.bleedMissing);
+      root.innerHTML = `<div class="fc-box"><div class="fc-sum"><span class="fc-ic ${R.status}" aria-hidden="true">${ICON[R.status]}</span><div><b>${esc(title)}</b></div></div>
+<p class="fc-intro">${esc(T('intro'))}</p><div class="fc-grid"><ul class="fc-list">${li}</ul>${pv}</div>${ask}</div>`;
+      const cv = root.querySelector('canvas'); if (cv && pg) drawPreview(cv, pg, st.A.need, st.withFix && pg.bleedMissing, st.withFix && R.sim ? o.paper : null);
+      const ck = root.querySelector('.fc-chk input'); if (ck) ck.onchange = () => { st.agree = ck.checked; render(); };
       const zb = root.querySelector('.fc-zoom'); if (zb && pg) zb.onclick = () => big(pg);
       root.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { st.withFix = b.dataset.f === '1'; render(); });
       root.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { st.page = Math.max(0, Math.min(deep.length - 1, st.page + Number(b.dataset.d))); render(); });
@@ -613,9 +688,10 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
     }
     function act(a) {
       if (a === 'new') { if (opts.onReplace) opts.onReplace(); return; }
-      if (a === 'fix' || a === 'asis') { st.choice = a; st.step = 'confirm'; }
+      if ((a === 'fix' && !st.canCorrect) || (a === 'asis' && st.refused)) return;
+      if (a === 'fix' || a === 'asis') { st.choice = a; st.step = 'confirm'; st.agree = false; }
       else if (a === 'back') { st.choice = null; st.step = 'ask'; }
-      else if (a === 'yes') { confirm(); return; }
+      else if (a === 'yes') { if (!st.agree) return; confirm(); return; }
       render();
     }
     // "Je confirme": with "Click Click corrige", the corrected file is made now and handed to the shop with the result.
@@ -644,7 +720,7 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
         if (pg.canvas) { st.lazy.push(pg); while (st.lazy.length > 6) { const old = st.lazy.shift(); if (old !== pg) old.canvas = null; } }
       }
       async function paint() {
-        const pg = all[idx], my = ++tick, miss = () => !!(pg.vs && Object.values(pg.vs).includes('missing'));
+        const pg = all[idx], my = ++tick, bl = () => !!(pg.vs && Object.values(pg.vs).includes('missing')), miss = () => bl() || !!st.R.sim, simP = () => (fix && st.R.sim ? st.order.paper : null);
         // top bar exactly as wide as the image: file / after correction at its left edge, close at its right edge; page arrows left and right of the image; page number under it
         const bar = (ready) => `<div class="fc-bar"><span class="fc-l">${ready && miss() ? `<span class="fc-seg"><button type="button" data-f="0" aria-pressed="${!fix}">${esc(T('pvFile'))}</button><button type="button" data-f="1" aria-pressed="${fix}">${esc(T('pvFix'))}</button></span>` : ''}</span>`
           + `<span class="fc-r"><button type="button" class="fc-x">${esc(T('close'))} ✕</button></span></div>`;
@@ -658,7 +734,7 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
         };
         if (!pg.canvas && !pg.err) { ov.innerHTML = bar(false) + stage(`<div class="fc-wait">${esc(T('busy'))}</div>`) + foot(); wire(); try { await ensure(pg); } catch (e) { pg.err = String(e); } if (my !== tick || !open) return; }
         ov.innerHTML = bar(!!pg.canvas) + stage(pg.canvas ? '<canvas></canvas>' : `<div class="fc-wait">${esc(T('err'))}</div>`) + foot();
-        if (pg.canvas) drawPreview(ov.querySelector('canvas'), pg, st.A.need, fix && miss());
+        if (pg.canvas) drawPreview(ov.querySelector('canvas'), pg, st.A.need, fix && bl(), simP());
         wire(); fit(); requestAnimationFrame(fit);
         if (pg.canvas) { loupe(ov.querySelector('canvas'), pg); sharp(pg); }
       }
@@ -677,7 +753,7 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
           if (open && all[idx] === pg) st.hi = { i: pg.i, canvas: c, f };
         } catch (e) { console.warn('CCG file check: sharp preview not made', e); }
       }
-      function loupe(cv, pg) {
+      function loupe(cv, pg) {   // (uses `fix` of the large view: file or after correction)
         const D = Math.min(230, Math.max(150, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.42))), dpr = Math.min(2, window.devicePixelRatio || 1);
         const lens = document.createElement('canvas'); lens.className = 'fc-lens'; lens.width = lens.height = Math.round(D * dpr); lens.style.width = lens.style.height = D + 'px'; lens.hidden = true;
         ov.appendChild(lens);
@@ -692,8 +768,15 @@ ${fixable.length ? `<button type="button" class="fc-opt" data-a="fix"><b>${esc(T
           const hi = st.hi && st.hi.i === pg.i ? st.hi : null;
           if (hi) {   // inside the cut line: the sharp picture
             const { B, X0, Y0, tw, th } = pvGeo(pg, st.A.need), q = lens.width / (2 * half), u0 = sx - half, v0 = sy - half;
+            const sp = fix && st.R.sim ? st.order.paper : null;
+            let src = hi.canvas, a = [(u0 + X0 - B) * hi.f, (v0 + Y0 - B) * hi.f, 2 * half * hi.f, 2 * half * hi.f];
+            if (sp) {      // the sharp picture gets the same print-colour indication as the preview
+              const t = document.createElement('canvas'); t.width = lens.width; t.height = lens.height; const tx = t.getContext('2d', { willReadFrequently: true });
+              tx.fillStyle = '#fff'; tx.fillRect(0, 0, t.width, t.height); tx.drawImage(hi.canvas, a[0], a[1], a[2], a[3], 0, 0, t.width, t.height);
+              simulatePrint(tx, t.width, t.height, sp); src = t; a = [0, 0, t.width, t.height];
+            }
             lx.save(); lx.beginPath(); lx.rect((B + 1 - u0) * q, (B + 1 - v0) * q, (tw - 2) * q, (th - 2) * q); lx.clip();
-            lx.drawImage(hi.canvas, (u0 + X0 - B) * hi.f, (v0 + Y0 - B) * hi.f, 2 * half * hi.f, 2 * half * hi.f, 0, 0, lens.width, lens.height);
+            lx.drawImage(src, a[0], a[1], a[2], a[3], 0, 0, lens.width, lens.height);
             lx.restore();
           }
           const touch = e.pointerType !== 'mouse';
